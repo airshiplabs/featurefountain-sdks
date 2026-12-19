@@ -255,8 +255,22 @@ class FeatureFountain extends HTMLElement {
 
   disconnectedCallback(): void {
     window.removeEventListener("message", this.receiveMessage);
+    this.dialog.close();
     this.request?.abort();
+    this.request = undefined;
+    this.releaseFrame();
+  }
+
+  private releaseFrame(): void {
     clearTimeout(this.frameTimeout);
+    this.frame?.remove();
+    this.frame = undefined;
+    this.dialog.querySelector(".focus-guard")?.remove();
+    this.ready = false;
+    this.protocolReady = false;
+    this.focusCapable = false;
+    this.themeQueued = false;
+    this.pendingHeight = undefined;
   }
 
   attributeChangedCallback(): void {
@@ -450,7 +464,8 @@ class FeatureFountain extends HTMLElement {
     const requestTimeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const session = await this.fetchEmbedSession(controller.signal);
-      if (!this.isConnected || controller.signal.aborted || this.frame) return;
+      if (this.request !== controller || this.frame) return;
+      controller.signal.throwIfAborted();
       this.frame = document.createElement("iframe");
       this.frame.inert = true;
       this.ready = false;
@@ -467,20 +482,14 @@ class FeatureFountain extends HTMLElement {
       this.dialog.querySelector(".contents")!.append(this.frame);
       this.installFocusGuard();
       this.frameTimeout = setTimeout(() => {
-        this.frame?.remove();
-        this.frame = undefined;
-        this.ready = false;
-        this.protocolReady = false;
-        this.focusCapable = false;
-        this.themeQueued = false;
-        this.pendingHeight = undefined;
+        this.releaseFrame();
         this.showError();
       }, timeoutMs);
     } catch {
-      if (this.isConnected) this.showError();
+      if (this.request === controller) this.showError();
     } finally {
       clearTimeout(requestTimeout);
-      this.request = undefined;
+      if (this.request === controller) this.request = undefined;
     }
   }
 
