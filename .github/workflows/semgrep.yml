@@ -32,9 +32,8 @@ jobs:
       - name: Trust workspace for git (container user differs)
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - name: Semgrep CE scan (report-only until 2026-12-04)
+      - name: Semgrep CE scan
         id: semgrep
-        continue-on-error: true # Phase 1. Remove in Phase 2.
         env:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
@@ -53,7 +52,7 @@ jobs:
           fi
           semgrep "$@"
 
-      # continue-on-error hides a crash. A missing or empty report fails the job.
+      # A missing or empty report fails the job even when the scan step fails.
       - name: Require a non-empty Semgrep SARIF report
         if: always() && (steps.semgrep.outcome == 'success' || steps.semgrep.outcome == 'failure')
         run: test -s semgrep.sarif
@@ -67,3 +66,49 @@ jobs:
         with:
           sarif_file: semgrep.sarif
           category: semgrep
+
+      # Baseline scan on pull_request keeps SARIF new-only. Push/schedule/dispatch
+      # skip this gate so pre-existing findings never fail main.
+      - name: Fail on new Semgrep ERROR findings
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+
+          with open("semgrep.sarif", encoding="utf-8") as handle:
+              sarif = json.load(handle)
+
+
+          def resolved_level(result, rules):
+              level = result.get("level")
+              if level:
+                  return level
+              rule = None
+              rule_index = result.get("ruleIndex")
+              if rule_index is not None:
+                  rule = rules[rule_index]
+              else:
+                  rule_id = result.get("ruleId")
+                  rule = next((item for item in rules if item.get("id") == rule_id), None)
+              if rule is None:
+                  raise SystemExit(
+                      f"Could not resolve Semgrep rule for result {result.get('ruleId')!r}."
+                  )
+              return (rule.get("defaultConfiguration") or {}).get("level")
+
+
+          errors = []
+          for run in sarif.get("runs", []):
+              rules = ((run.get("tool") or {}).get("driver") or {}).get("rules") or []
+              for result in run.get("results", []):
+                  if resolved_level(result, rules) == "error":
+                      errors.append(result)
+
+          if errors:
+              print(
+                  f"Semgrep found {len(errors)} new ERROR finding(s) in this pull request.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          PY
