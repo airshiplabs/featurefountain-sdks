@@ -284,13 +284,18 @@ class FeatureFountain extends HTMLElement {
     const message = parseHostMessage(event.data);
     if (!message) return;
     if (message.kind === "ready") {
+      if (this.protocolReady) this.focusCapable = false;
       this.markReady();
       this.protocolReady = true;
-      this.focusCapable = message.focus;
       this.postToFrame(handshakeMessage());
       this.postTheme();
       this.flushPendingHeight();
       if (this.focusCapable) this.focusHostedForm();
+      return;
+    }
+    if (message.kind === "capabilities") {
+      if (message.focus) this.focusCapable = true;
+      if (this.focusCapable && this.protocolReady) this.focusHostedForm();
       return;
     }
     if (message.kind === "close-request") {
@@ -434,6 +439,9 @@ class FeatureFountain extends HTMLElement {
       const session = await this.fetchEmbedSession(controller.signal);
       if (!this.isConnected || controller.signal.aborted || this.frame) return;
       this.frame = document.createElement("iframe");
+      this.ready = false;
+      this.protocolReady = false;
+      this.focusCapable = false;
       this.frame.title = this.theme.labels.title;
       this.frame.referrerPolicy = "no-referrer";
       this.frame.setAttribute("scrolling", "no");

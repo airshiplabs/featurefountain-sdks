@@ -69,3 +69,19 @@ async function expectMainFocusOrder(
   if (closeFocused) await page.keyboard.press("Tab");
   await expect(title).toBeFocused();
 }
+
+test("late capabilities focuses title after the dialog is open", async ({
+  page,
+  lateCrossSiteOrigin,
+}) => {
+  await openWithKeyboard(page, lateCrossSiteOrigin);
+  const form = page.frameLocator('iframe[title="Request a feature"]');
+  await expect(
+    page.getByRole("button", { name: "Close", exact: true }),
+  ).toBeFocused();
+  await form.locator("body").evaluate(() => {
+    dispatchEvent(new Event("announce-capabilities"));
+  });
+  await expect(form.getByLabel("Title", { exact: true })).toBeFocused();
+  await expect(form.locator("#session")).toContainText('"type":"focus"');
+});

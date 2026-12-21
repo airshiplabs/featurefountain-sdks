@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- When a hosted form advertises `capabilities: ["focus"]` on `ready`, focus the iframe and send a `focus` message so keyboard users land on Title, including cross-site embeds and dialog reopen. Forms that omit or malform `capabilities` keep the previous focus order.
+- Keep `ready` at exactly three keys. After a `capabilities` message that includes `"focus"`, focus the iframe and send a `focus` message so keyboard users land on Title, including cross-site embeds and dialog reopen. Forms that never send that capability keep the previous focus order.
 
 ## [0.2.1] - 2026-10-27
 

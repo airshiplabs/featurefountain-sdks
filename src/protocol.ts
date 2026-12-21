@@ -31,7 +31,8 @@ export const defaultTheme: Theme = {
 };
 
 export type HostMessage =
-  | { kind: "ready"; focus: boolean }
+  | { kind: "ready" }
+  | { kind: "capabilities"; focus: boolean }
   | { kind: "resize"; height: number }
   | { kind: "close-request" }
   | { kind: "submitted" }
@@ -246,18 +247,10 @@ export function unsupportedProtocol(data: unknown): number | null {
   return version;
 }
 
-/** True only when capabilities is a string array that includes "focus". */
-export function advertisesFocus(value: unknown): boolean {
-  if (!Array.isArray(value)) return false;
-  if (!value.every((item) => typeof item === "string")) return false;
-  return value.includes("focus");
-}
-
-function parseReady(message: Record<string, unknown>): HostMessage | null {
-  const keys = Object.keys(message);
-  if (keys.length === 3) return { kind: "ready", focus: false };
-  if (keys.length !== 4 || !("capabilities" in message)) return null;
-  return { kind: "ready", focus: advertisesFocus(message.capabilities) };
+function stringCapabilities(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  if (!value.every((item) => typeof item === "string")) return null;
+  return value;
 }
 
 /** Parse a hosted-form message. Messages with extra keys are rejected. Unknown versions and unknown types are ignored. */
@@ -267,13 +260,18 @@ export function parseHostMessage(data: unknown): HostMessage | null {
   const keys = Object.keys(message);
   if (message.source !== messageSource || message.protocol !== protocolVersion)
     return null;
-  if (message.type === "ready") return parseReady(message);
   if (
+    message.type === "ready" ||
     message.type === "close-request" ||
     message.type === "submitted" ||
     message.type === "refresh-request"
   ) {
     return keys.length === 3 ? { kind: message.type } : null;
+  }
+  if (message.type === "capabilities" && keys.length === 4) {
+    const capabilities = stringCapabilities(message.capabilities);
+    if (!capabilities) return null;
+    return { kind: "capabilities", focus: capabilities.includes("focus") };
   }
   if (
     message.type === "resize" &&

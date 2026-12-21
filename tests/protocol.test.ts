@@ -12,7 +12,6 @@ import {
   minFrameHeight,
   parseHostMessage,
   parseServiceOrigin,
-  advertisesFocus,
   sessionMessage,
   themeFromAttributes,
   themeMessage,
@@ -85,8 +84,6 @@ test("featurefountain rows in the shared protocol vectors", () => {
         sessionMessage(String(row.data.token), String(row.data.expiresAt)),
         row.name,
       ).toEqual(row.data);
-    } else if (row.kind === "ready") {
-      expect(parsed, row.name).toEqual({ kind: "ready", focus: false });
     } else if (row.kind && formKinds.has(row.kind)) {
       expect(parsed, row.name).toEqual({ kind: row.kind });
     } else {
@@ -240,31 +237,38 @@ test("parent vectors reject the wrong window and an opaque origin", () => {
   ).toBe(2);
 });
 
-test("ready advertises focus only for a string capabilities list that includes focus", () => {
+test("ready stays three keys and capabilities is a separate string array", () => {
   const ready = {
     source: "featurefountain",
     protocol: 1,
     type: "ready",
   };
-  expect(parseHostMessage(ready)).toEqual({ kind: "ready", focus: false });
-  expect(parseHostMessage({ ...ready, capabilities: ["focus"] })).toEqual({
-    kind: "ready",
+  expect(parseHostMessage(ready)).toEqual({ kind: "ready" });
+  expect(parseHostMessage({ ...ready, capabilities: ["focus"] })).toBeNull();
+  const capabilities = {
+    source: "featurefountain",
+    protocol: 1,
+    type: "capabilities",
+    capabilities: ["focus"],
+  };
+  expect(parseHostMessage(capabilities)).toEqual({
+    kind: "capabilities",
     focus: true,
   });
   expect(
-    parseHostMessage({ ...ready, capabilities: ["theme", "focus"] }),
-  ).toEqual({ kind: "ready", focus: true });
-  for (const capabilities of [undefined, "focus", ["theme"], [1], null]) {
-    expect(
-      parseHostMessage({ ...ready, capabilities }),
-      JSON.stringify(capabilities),
-    ).toEqual({ kind: "ready", focus: false });
-  }
+    parseHostMessage({ ...capabilities, capabilities: ["theme", "focus"] }),
+  ).toEqual({ kind: "capabilities", focus: true });
   expect(
-    parseHostMessage({ ...ready, capabilities: ["focus"], extra: true }),
-  ).toBeNull();
-  expect(advertisesFocus(["focus"])).toBe(true);
-  expect(advertisesFocus(["theme"])).toBe(false);
+    parseHostMessage({ ...capabilities, capabilities: ["theme"] }),
+  ).toEqual({ kind: "capabilities", focus: false });
+  for (const value of ["focus", [1], null, undefined]) {
+    expect(
+      parseHostMessage({ ...capabilities, capabilities: value }),
+      JSON.stringify(value),
+    ).toBeNull();
+  }
+  expect(parseHostMessage({ ...capabilities, extra: true })).toBeNull();
+  expect(parseHostMessage({ ...capabilities, source: "other" })).toBeNull();
 });
 
 test("short resize heights stay on the wire and clamp to 100 when applied", () => {
