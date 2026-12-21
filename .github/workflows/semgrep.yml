@@ -32,7 +32,7 @@ jobs:
       - name: Trust workspace for git (container user differs)
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - name: Semgrep CE scan (fail on new ERROR findings)
+      - name: Semgrep CE scan
         id: semgrep
         env:
           EVENT: ${{ github.event_name }}
@@ -46,7 +46,6 @@ jobs:
             --config p/javascript \
             --config p/secrets \
             --config p/github-actions \
-            --error --severity ERROR \
             --sarif --output semgrep.sarif
           if [ "$EVENT" = "pull_request" ]; then
             set -- "$@" --baseline-commit "$PR_BASE"
@@ -67,3 +66,29 @@ jobs:
         with:
           sarif_file: semgrep.sarif
           category: semgrep
+
+      # Baseline scan on pull_request keeps SARIF new-only. Push/schedule/dispatch
+      # skip this gate so pre-existing findings never fail main.
+      - name: Fail on new Semgrep ERROR findings
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+
+          with open("semgrep.sarif", encoding="utf-8") as handle:
+              sarif = json.load(handle)
+
+          errors = [
+              result
+              for run in sarif.get("runs", [])
+              for result in run.get("results", [])
+              if result.get("level") == "error"
+          ]
+          if errors:
+              print(
+                  f"Semgrep found {len(errors)} new ERROR finding(s) in this pull request.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          PY
