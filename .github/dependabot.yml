@@ -10,7 +10,7 @@ updates:
     open-pull-requests-limit: 5
     # Version updates only; security updates are never delayed by cooldown.
     cooldown:
-      default-days: 3
+      default-days: 7
       semver-major-days: 14
     ignore:
       # Moves with the Node runtime (studio standard §1).
