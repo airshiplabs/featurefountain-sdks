@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Focus the hosted form iframe when it is inserted so keyboard users land in the form. Cross-origin `autofocus` does not take focus from the dialog Close button. If the frame loads without becoming ready, focus returns to Close.
+
 ## [0.2.1] - 2026-10-27
 
 ### Changed

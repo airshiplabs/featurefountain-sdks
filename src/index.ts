@@ -208,7 +208,8 @@ class FeatureFountain extends HTMLElement {
         this.status.hidden = true;
       }
       this.dialog.showModal();
-      if (!this.frame && !this.request) void this.loadSession();
+      if (this.frame && this.ready) this.focusHostedForm();
+      else if (!this.frame && !this.request) void this.loadSession();
     });
     this.closeButton.addEventListener("click", () => this.dialog.close());
     this.closeButton.addEventListener("keydown", this.reverseTab);
@@ -326,6 +327,16 @@ class FeatureFountain extends HTMLElement {
     this.status.hidden = true;
   }
 
+  private focusHostedForm(): void {
+    if (!this.dialog.open) return;
+    this.frame?.focus();
+  }
+
+  private readonly onFrameLoad = (): void => {
+    if (!this.dialog.open || this.ready) return;
+    this.closeButton.focus();
+  };
+
   private noteUnsupportedProtocol(version: number): void {
     if (this.seenProtocols.has(version)) return;
     this.seenProtocols.add(version);
@@ -354,8 +365,7 @@ class FeatureFountain extends HTMLElement {
       event.preventDefault();
       const frame = this.frame;
       window.requestAnimationFrame(() => {
-        if (this.dialog.open && this.frame === frame)
-          frame.contentWindow?.focus();
+        if (this.dialog.open && this.frame === frame) this.focusHostedForm();
       });
     }
   };
@@ -426,9 +436,11 @@ class FeatureFountain extends HTMLElement {
         "sandbox",
         "allow-scripts allow-forms allow-same-origin",
       );
+      this.frame.addEventListener("load", this.onFrameLoad);
       this.frame.src = withEmbedFlag(session.embedUrl, this.config.projectId);
       this.dialog.querySelector(".contents")!.append(this.frame);
       this.installFocusGuard();
+      this.focusHostedForm();
       this.frameTimeout = setTimeout(() => {
         this.frame?.remove();
         this.frame = undefined;

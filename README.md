@@ -43,7 +43,7 @@ Theme values are not put in the embed URL.
 
 ## Embed protocol
 
-The dialog shell (overlay, the only Close button, Escape, focus trap, and backdrop click) lives in this SDK. Close works even when the iframe never loads. The iframe URL is the session URL plus `embed=1`. The project id in that path is encoded with `encodeURIComponent`.
+The dialog shell (overlay, the only Close button, Escape, focus trap, and backdrop click) lives in this SDK. Close works even when the iframe never loads. The shell focuses the iframe when it is inserted so the hosted form can take keyboard focus, and returns focus to Close if the frame loads without becoming ready. The iframe URL is the session URL plus `embed=1`. The project id in that path is encoded with `encodeURIComponent`.
 
 `api-base` must be HTTPS. HTTP is allowed only on loopback (`localhost`, `127.0.0.1`, or `[::1]`).
 
