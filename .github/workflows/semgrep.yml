@@ -32,9 +32,8 @@ jobs:
       - name: Trust workspace for git (container user differs)
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - name: Semgrep CE scan (report-only until 2026-12-04)
+      - name: Semgrep CE scan (fail on new ERROR findings)
         id: semgrep
-        continue-on-error: true # Phase 1. Remove in Phase 2.
         env:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
@@ -47,13 +46,14 @@ jobs:
             --config p/javascript \
             --config p/secrets \
             --config p/github-actions \
+            --error --severity ERROR \
             --sarif --output semgrep.sarif
           if [ "$EVENT" = "pull_request" ]; then
             set -- "$@" --baseline-commit "$PR_BASE"
           fi
           semgrep "$@"
 
-      # continue-on-error hides a crash. A missing or empty report fails the job.
+      # A missing or empty report fails the job even when the scan step fails.
       - name: Require a non-empty Semgrep SARIF report
         if: always() && (steps.semgrep.outcome == 'success' || steps.semgrep.outcome == 'failure')
         run: test -s semgrep.sarif
