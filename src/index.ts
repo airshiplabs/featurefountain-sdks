@@ -2,6 +2,7 @@ import {
   clampFrameHeight,
   defaultTheme,
   embedPathname,
+  focusMessage,
   handshakeMessage,
   isEmbedMessageSource,
   sessionMessage,
@@ -97,6 +98,7 @@ class FeatureFountain extends HTMLElement {
   private initialized = false;
   private theme: Theme = defaultTheme;
   private protocolReady = false;
+  private focusCapable = false;
   private themeQueued = false;
   private pendingHeight?: number;
   private readonly seenProtocols = new Set<number>();
@@ -208,7 +210,8 @@ class FeatureFountain extends HTMLElement {
         this.status.hidden = true;
       }
       this.dialog.showModal();
-      if (!this.frame && !this.request) void this.loadSession();
+      if (this.frame && this.ready && this.focusCapable) this.focusHostedForm();
+      else if (!this.frame && !this.request) void this.loadSession();
     });
     this.closeButton.addEventListener("click", () => this.dialog.close());
     this.closeButton.addEventListener("keydown", this.reverseTab);
@@ -281,11 +284,18 @@ class FeatureFountain extends HTMLElement {
     const message = parseHostMessage(event.data);
     if (!message) return;
     if (message.kind === "ready") {
+      if (this.protocolReady) this.focusCapable = false;
       this.markReady();
       this.protocolReady = true;
       this.postToFrame(handshakeMessage());
       this.postTheme();
       this.flushPendingHeight();
+      if (this.focusCapable) this.focusHostedForm();
+      return;
+    }
+    if (message.kind === "capabilities") {
+      if (message.focus) this.focusCapable = true;
+      if (this.focusCapable && this.protocolReady) this.focusHostedForm();
       return;
     }
     if (message.kind === "close-request") {
@@ -324,6 +334,16 @@ class FeatureFountain extends HTMLElement {
     this.ready = true;
     clearTimeout(this.frameTimeout);
     this.status.hidden = true;
+  }
+
+  private focusHostedForm(): void {
+    if (!this.dialog.open || !this.frame) return;
+    this.frame.focus();
+    if (!this.protocolReady) return;
+    queueMicrotask(() => {
+      if (this.dialog.open && this.protocolReady)
+        this.postToFrame(focusMessage());
+    });
   }
 
   private noteUnsupportedProtocol(version: number): void {
@@ -419,6 +439,9 @@ class FeatureFountain extends HTMLElement {
       const session = await this.fetchEmbedSession(controller.signal);
       if (!this.isConnected || controller.signal.aborted || this.frame) return;
       this.frame = document.createElement("iframe");
+      this.ready = false;
+      this.protocolReady = false;
+      this.focusCapable = false;
       this.frame.title = this.theme.labels.title;
       this.frame.referrerPolicy = "no-referrer";
       this.frame.setAttribute("scrolling", "no");
@@ -434,6 +457,7 @@ class FeatureFountain extends HTMLElement {
         this.frame = undefined;
         this.ready = false;
         this.protocolReady = false;
+        this.focusCapable = false;
         this.themeQueued = false;
         this.pendingHeight = undefined;
         this.showError();
