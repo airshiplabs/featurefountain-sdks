@@ -45,6 +45,7 @@ function attribute(value: string): string {
 async function openSite(
   page: { clock: { install: (options: { time: Date }) => Promise<void> } },
   formHost: string,
+  advertiseFocus: boolean,
   use: (site: WidgetSite) => Promise<void>,
 ): Promise<void> {
   await page.clock.install({ time: new Date("2026-09-04T12:00:00Z") });
@@ -76,8 +77,16 @@ async function openSite(
       return;
     }
     response.setHeader("Content-Type", "text/html; charset=utf-8");
+    const ready = advertiseFocus
+      ? `{source:'featurefountain',protocol:1,type:'ready',capabilities:['focus']}`
+      : `{source:'featurefountain',protocol:1,type:'ready'}`;
+    const focus = advertiseFocus
+      ? "const focusTitle=()=>document.querySelector('#title').focus();addEventListener('focus',focusTitle);"
+      : "";
+    const onFocus =
+      "if(event.data&&event.data.type==='focus')document.querySelector('#title').focus();";
     response.end(
-      `<!doctype html><html lang="en"><head><title>Feature request form</title></head><body><form><label for="title">Title</label><input id="title" autofocus><label for="description">Description</label><textarea id="description"></textarea><button>Submit request</button></form><output id="session"></output><script>const focusTitle=()=>document.querySelector('#title').focus();addEventListener('focus',focusTitle);addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();parent.postMessage({source:'featurefountain',protocol:1,type:'close-request'},${JSON.stringify(hostOrigin)});}});const seen=[];addEventListener('message',event=>{if(event.origin===${JSON.stringify(hostOrigin)}&&event.source===parent){seen.push(event.data);document.querySelector('#session').textContent=JSON.stringify(seen);if(event.data&&event.data.type==='focus')focusTitle();}});focusTitle();parent.postMessage({source:'featurefountain',protocol:1,type:'ready'},${JSON.stringify(hostOrigin)});</script></body></html>`,
+      `<!doctype html><html lang="en"><head><title>Feature request form</title></head><body><form><label for="title">Title</label><input id="title" autofocus><label for="description">Description</label><textarea id="description"></textarea><button>Submit request</button></form><output id="session"></output><script>${focus}addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();parent.postMessage({source:'featurefountain',protocol:1,type:'close-request'},${JSON.stringify(hostOrigin)});}});const seen=[];addEventListener('message',event=>{if(event.origin===${JSON.stringify(hostOrigin)}&&event.source===parent){seen.push(event.data);document.querySelector('#session').textContent=JSON.stringify(seen);${advertiseFocus ? onFocus : ""}}});document.querySelector('#title').focus();parent.postMessage(${ready},${JSON.stringify(hostOrigin)});</script></body></html>`,
     );
   });
   const hostServer = createServer(async (request, response) => {
@@ -121,10 +130,16 @@ async function openSite(
 export const test = base.extend<{
   hostOrigin: string;
   crossSiteOrigin: string;
+  legacyHostOrigin: string;
+  legacyCrossSiteOrigin: string;
   widgetSite: WidgetSite;
 }>({
   hostOrigin: async ({ widgetSite }, use) => use(widgetSite.hostOrigin),
-  widgetSite: async ({ page }, use) => openSite(page, "127.0.0.1", use),
+  widgetSite: async ({ page }, use) => openSite(page, "127.0.0.1", true, use),
   crossSiteOrigin: async ({ page }, use) =>
-    openSite(page, "localhost", async (site) => use(site.hostOrigin)),
+    openSite(page, "localhost", true, async (site) => use(site.hostOrigin)),
+  legacyHostOrigin: async ({ page }, use) =>
+    openSite(page, "127.0.0.1", false, async (site) => use(site.hostOrigin)),
+  legacyCrossSiteOrigin: async ({ page }, use) =>
+    openSite(page, "localhost", false, async (site) => use(site.hostOrigin)),
 });

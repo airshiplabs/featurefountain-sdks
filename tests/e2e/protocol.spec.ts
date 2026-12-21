@@ -102,11 +102,6 @@ test("protocol handshake themes, resizes, and adds embed=1", async ({
           submit: "Send it",
         },
       },
-      {
-        source: "featurefountain",
-        protocol: 1,
-        type: "focus",
-      },
     ]);
   await expect(page.locator("iframe").first()).toHaveJSProperty(
     "style.height",
@@ -154,10 +149,9 @@ test("theme updates in one turn collapse into a single message", async ({
   });
   await expect
     .poll(() => seen(page).then((messages) => messages.length))
-    .toBe(4);
+    .toBe(3);
   const messages = await seen(page);
-  expect(messages[2]).toMatchObject({ type: "focus" });
-  expect(messages[3]).toMatchObject({
+  expect(messages[2]).toMatchObject({
     type: "theme",
     accent: "#112233",
     colorScheme: "dark",

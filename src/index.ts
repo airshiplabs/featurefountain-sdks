@@ -98,6 +98,7 @@ class FeatureFountain extends HTMLElement {
   private initialized = false;
   private theme: Theme = defaultTheme;
   private protocolReady = false;
+  private focusCapable = false;
   private themeQueued = false;
   private pendingHeight?: number;
   private readonly seenProtocols = new Set<number>();
@@ -209,7 +210,7 @@ class FeatureFountain extends HTMLElement {
         this.status.hidden = true;
       }
       this.dialog.showModal();
-      if (this.frame && this.ready) this.focusHostedForm();
+      if (this.frame && this.ready && this.focusCapable) this.focusHostedForm();
       else if (!this.frame && !this.request) void this.loadSession();
     });
     this.closeButton.addEventListener("click", () => this.dialog.close());
@@ -285,10 +286,11 @@ class FeatureFountain extends HTMLElement {
     if (message.kind === "ready") {
       this.markReady();
       this.protocolReady = true;
+      this.focusCapable = message.focus;
       this.postToFrame(handshakeMessage());
       this.postTheme();
       this.flushPendingHeight();
-      this.focusHostedForm();
+      if (this.focusCapable) this.focusHostedForm();
       return;
     }
     if (message.kind === "close-request") {
@@ -339,11 +341,6 @@ class FeatureFountain extends HTMLElement {
     });
   }
 
-  private readonly onFrameLoad = (): void => {
-    if (!this.dialog.open || this.ready) return;
-    this.closeButton.focus();
-  };
-
   private noteUnsupportedProtocol(version: number): void {
     if (this.seenProtocols.has(version)) return;
     this.seenProtocols.add(version);
@@ -372,7 +369,8 @@ class FeatureFountain extends HTMLElement {
       event.preventDefault();
       const frame = this.frame;
       window.requestAnimationFrame(() => {
-        if (this.dialog.open && this.frame === frame) this.focusHostedForm();
+        if (this.dialog.open && this.frame === frame)
+          frame.contentWindow?.focus();
       });
     }
   };
@@ -443,16 +441,15 @@ class FeatureFountain extends HTMLElement {
         "sandbox",
         "allow-scripts allow-forms allow-same-origin",
       );
-      this.frame.addEventListener("load", this.onFrameLoad);
       this.frame.src = withEmbedFlag(session.embedUrl, this.config.projectId);
       this.dialog.querySelector(".contents")!.append(this.frame);
       this.installFocusGuard();
-      this.focusHostedForm();
       this.frameTimeout = setTimeout(() => {
         this.frame?.remove();
         this.frame = undefined;
         this.ready = false;
         this.protocolReady = false;
+        this.focusCapable = false;
         this.themeQueued = false;
         this.pendingHeight = undefined;
         this.showError();
