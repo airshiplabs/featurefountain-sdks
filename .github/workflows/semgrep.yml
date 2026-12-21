@@ -79,12 +79,32 @@ jobs:
           with open("semgrep.sarif", encoding="utf-8") as handle:
               sarif = json.load(handle)
 
-          errors = [
-              result
-              for run in sarif.get("runs", [])
-              for result in run.get("results", [])
-              if result.get("level") == "error"
-          ]
+
+          def resolved_level(result, rules):
+              level = result.get("level")
+              if level:
+                  return level
+              rule = None
+              rule_index = result.get("ruleIndex")
+              if rule_index is not None:
+                  rule = rules[rule_index]
+              else:
+                  rule_id = result.get("ruleId")
+                  rule = next((item for item in rules if item.get("id") == rule_id), None)
+              if rule is None:
+                  raise SystemExit(
+                      f"Could not resolve Semgrep rule for result {result.get('ruleId')!r}."
+                  )
+              return (rule.get("defaultConfiguration") or {}).get("level")
+
+
+          errors = []
+          for run in sarif.get("runs", []):
+              rules = ((run.get("tool") or {}).get("driver") or {}).get("rules") or []
+              for result in run.get("results", []):
+                  if resolved_level(result, rules) == "error":
+                      errors.append(result)
+
           if errors:
               print(
                   f"Semgrep found {len(errors)} new ERROR finding(s) in this pull request.",
