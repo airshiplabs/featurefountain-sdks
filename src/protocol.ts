@@ -32,6 +32,7 @@ export const defaultTheme: Theme = {
 
 export type HostMessage =
   | { kind: "ready" }
+  | { kind: "capabilities"; focus: boolean }
   | { kind: "resize"; height: number }
   | { kind: "close-request" }
   | { kind: "submitted" }
@@ -160,6 +161,19 @@ export function handshakeMessage(): {
   };
 }
 
+/** Ask the hosted form to focus its first field after the iframe has focus. */
+export function focusMessage(): {
+  source: typeof messageSource;
+  protocol: typeof protocolVersion;
+  type: "focus";
+} {
+  return {
+    source: messageSource,
+    protocol: protocolVersion,
+    type: "focus",
+  };
+}
+
 export function sessionMessage(
   token: string,
   expiresAt: string,
@@ -233,6 +247,12 @@ export function unsupportedProtocol(data: unknown): number | null {
   return version;
 }
 
+function stringCapabilities(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  if (!value.every((item) => typeof item === "string")) return null;
+  return value;
+}
+
 /** Parse a hosted-form message. Messages with extra keys are rejected. Unknown versions and unknown types are ignored. */
 export function parseHostMessage(data: unknown): HostMessage | null {
   const message = plainRecord(data);
@@ -247,6 +267,11 @@ export function parseHostMessage(data: unknown): HostMessage | null {
     message.type === "refresh-request"
   ) {
     return keys.length === 3 ? { kind: message.type } : null;
+  }
+  if (message.type === "capabilities" && keys.length === 4) {
+    const capabilities = stringCapabilities(message.capabilities);
+    if (!capabilities) return null;
+    return { kind: "capabilities", focus: capabilities.includes("focus") };
   }
   if (
     message.type === "resize" &&

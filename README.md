@@ -43,7 +43,7 @@ Theme values are not put in the embed URL.
 
 ## Embed protocol
 
-The dialog shell (overlay, the only Close button, Escape, focus trap, and backdrop click) lives in this SDK. Close works even when the iframe never loads. The iframe URL is the session URL plus `embed=1`. The project id in that path is encoded with `encodeURIComponent`.
+The dialog shell (overlay, the only Close button, Escape, focus trap, and backdrop click) lives in this SDK. Close works even when the iframe never loads. After `ready`, a form may send `capabilities`. When that message includes `"focus"`, the shell focuses the iframe and asks the form to focus its first field, including on reopen. Until that message arrives, the shell leaves focus where the dialog placed it. The iframe URL is the session URL plus `embed=1`. The project id in that path is encoded with `encodeURIComponent`.
 
 `api-base` must be HTTPS. HTTP is allowed only on loopback (`localhost`, `127.0.0.1`, or `[::1]`).
 
@@ -78,11 +78,32 @@ Parent to form, after the form sends `ready`:
 }
 ```
 
+```json
+{
+  "source": "featurefountain",
+  "protocol": 1,
+  "type": "focus"
+}
+```
+
+The SDK sends `focus` only after a `capabilities` message whose array contains `"focus"`. The form should then focus its Title field. Cross-origin `autofocus` cannot take focus from the host dialog. `ready` stays exactly three keys so older SDKs still accept it.
+
 Form to parent:
 
 ```json
 { "source": "featurefountain", "protocol": 1, "type": "ready" }
 ```
+
+```json
+{
+  "source": "featurefountain",
+  "protocol": 1,
+  "type": "capabilities",
+  "capabilities": ["focus"]
+}
+```
+
+`capabilities` must be an array of strings. Unknown capability names are ignored. Extra keys, a non-array, or a non-string entry reject the message.
 
 ```json
 { "source": "featurefountain", "protocol": 1, "type": "resize", "height": 480 }

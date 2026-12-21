@@ -4,6 +4,7 @@ import {
   clampFrameHeight,
   defaultTheme,
   embedPathname,
+  focusMessage,
   handshakeMessage,
   isEmbedMessageSource,
   labelMax,
@@ -218,6 +219,9 @@ test("parent vectors reject the wrong window and an opaque origin", () => {
   const handshake = parent("featurefountain handshake from parent");
   expect(handshake.hidesClose).toBe(true);
   expect(handshake.data).toEqual(handshakeMessage());
+  const focus = parent("featurefountain focus from parent");
+  expect(focus.hidesClose).toBe(false);
+  expect(focus.data).toEqual(focusMessage());
   expect(
     isEmbedMessageSource(
       handshake.origin,
@@ -231,6 +235,40 @@ test("parent vectors reject the wrong window and an opaque origin", () => {
   expect(
     unsupportedProtocol({ ...protocol2.data, source: "featurefountain" }),
   ).toBe(2);
+});
+
+test("ready stays three keys and capabilities is a separate string array", () => {
+  const ready = {
+    source: "featurefountain",
+    protocol: 1,
+    type: "ready",
+  };
+  expect(parseHostMessage(ready)).toEqual({ kind: "ready" });
+  expect(parseHostMessage({ ...ready, capabilities: ["focus"] })).toBeNull();
+  const capabilities = {
+    source: "featurefountain",
+    protocol: 1,
+    type: "capabilities",
+    capabilities: ["focus"],
+  };
+  expect(parseHostMessage(capabilities)).toEqual({
+    kind: "capabilities",
+    focus: true,
+  });
+  expect(
+    parseHostMessage({ ...capabilities, capabilities: ["theme", "focus"] }),
+  ).toEqual({ kind: "capabilities", focus: true });
+  expect(
+    parseHostMessage({ ...capabilities, capabilities: ["theme"] }),
+  ).toEqual({ kind: "capabilities", focus: false });
+  for (const value of ["focus", [1], null, undefined]) {
+    expect(
+      parseHostMessage({ ...capabilities, capabilities: value }),
+      JSON.stringify(value),
+    ).toBeNull();
+  }
+  expect(parseHostMessage({ ...capabilities, extra: true })).toBeNull();
+  expect(parseHostMessage({ ...capabilities, source: "other" })).toBeNull();
 });
 
 test("short resize heights stay on the wire and clamp to 100 when applied", () => {
