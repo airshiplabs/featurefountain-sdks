@@ -160,6 +160,19 @@ export function handshakeMessage(): {
   };
 }
 
+/** Ask the hosted form to focus its first field after the iframe has focus. */
+export function focusMessage(): {
+  source: typeof messageSource;
+  protocol: typeof protocolVersion;
+  type: "focus";
+} {
+  return {
+    source: messageSource,
+    protocol: protocolVersion,
+    type: "focus",
+  };
+}
+
 export function sessionMessage(
   token: string,
   expiresAt: string,

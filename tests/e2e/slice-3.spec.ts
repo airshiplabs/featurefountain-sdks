@@ -29,6 +29,50 @@ test("keyboard_user_opens_and_dismisses_hosted_form", async ({
   await expect(button).toBeFocused();
 });
 
+test("keyboard_user_opens_hosted_form_across_sites", async ({
+  page,
+  crossSiteOrigin,
+}) => {
+  await page.goto(crossSiteOrigin);
+  const button = page.getByRole("button", {
+    name: "Request Feature",
+    exact: true,
+  });
+  await expect(button).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("dialog", { name: "Request a feature", exact: true }),
+  ).toBeVisible();
+  const form = page.frameLocator('iframe[title="Request a feature"]');
+  await expect(form.getByLabel("Title", { exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(form.getByLabel("Description", { exact: true })).toBeFocused();
+});
+
+test("reopening_the_hosted_form_focuses_title", async ({
+  page,
+  hostOrigin,
+}) => {
+  await page.goto(hostOrigin);
+  const button = page.getByRole("button", {
+    name: "Request Feature",
+    exact: true,
+  });
+  await expect(button).toBeVisible();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  const title = page
+    .frameLocator('iframe[title="Request a feature"]')
+    .getByLabel("Title", { exact: true });
+  await expect(title).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(title).toBeFocused();
+});
+
 for (const apiBase of [
   "http://service.example",
   "https://user:secret@service.example",

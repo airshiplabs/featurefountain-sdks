@@ -4,6 +4,7 @@ import {
   clampFrameHeight,
   defaultTheme,
   embedPathname,
+  focusMessage,
   handshakeMessage,
   isEmbedMessageSource,
   labelMax,
@@ -218,6 +219,9 @@ test("parent vectors reject the wrong window and an opaque origin", () => {
   const handshake = parent("featurefountain handshake from parent");
   expect(handshake.hidesClose).toBe(true);
   expect(handshake.data).toEqual(handshakeMessage());
+  const focus = parent("featurefountain focus from parent");
+  expect(focus.hidesClose).toBe(false);
+  expect(focus.data).toEqual(focusMessage());
   expect(
     isEmbedMessageSource(
       handshake.origin,

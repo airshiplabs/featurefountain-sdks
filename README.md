@@ -43,7 +43,7 @@ Theme values are not put in the embed URL.
 
 ## Embed protocol
 
-The dialog shell (overlay, the only Close button, Escape, focus trap, and backdrop click) lives in this SDK. Close works even when the iframe never loads. The shell focuses the iframe when it is inserted so the hosted form can take keyboard focus, and returns focus to Close if the frame loads without becoming ready. The iframe URL is the session URL plus `embed=1`. The project id in that path is encoded with `encodeURIComponent`.
+The dialog shell (overlay, the only Close button, Escape, focus trap, and backdrop click) lives in this SDK. Close works even when the iframe never loads. The shell focuses the iframe when it is inserted and when the dialog reopens, then asks the form to focus its first field. If the frame loads without becoming ready, focus returns to Close. The iframe URL is the session URL plus `embed=1`. The project id in that path is encoded with `encodeURIComponent`.
 
 `api-base` must be HTTPS. HTTP is allowed only on loopback (`localhost`, `127.0.0.1`, or `[::1]`).
 
@@ -77,6 +77,16 @@ Parent to form, after the form sends `ready`:
   }
 }
 ```
+
+```json
+{
+  "source": "featurefountain",
+  "protocol": 1,
+  "type": "focus"
+}
+```
+
+The form should focus its Title field when it receives `focus`. Cross-origin `autofocus` cannot take focus from the host dialog.
 
 Form to parent:
 

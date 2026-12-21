@@ -2,6 +2,7 @@ import {
   clampFrameHeight,
   defaultTheme,
   embedPathname,
+  focusMessage,
   handshakeMessage,
   isEmbedMessageSource,
   sessionMessage,
@@ -287,6 +288,7 @@ class FeatureFountain extends HTMLElement {
       this.postToFrame(handshakeMessage());
       this.postTheme();
       this.flushPendingHeight();
+      this.focusHostedForm();
       return;
     }
     if (message.kind === "close-request") {
@@ -328,8 +330,13 @@ class FeatureFountain extends HTMLElement {
   }
 
   private focusHostedForm(): void {
-    if (!this.dialog.open) return;
-    this.frame?.focus();
+    if (!this.dialog.open || !this.frame) return;
+    this.frame.focus();
+    if (!this.protocolReady) return;
+    queueMicrotask(() => {
+      if (this.dialog.open && this.protocolReady)
+        this.postToFrame(focusMessage());
+    });
   }
 
   private readonly onFrameLoad = (): void => {
