@@ -192,7 +192,7 @@ class FeatureFountain extends HTMLElement {
           padding: 16px;
           background: var(--ff-surface);
         }
-        #retry { justify-self: flex-start; margin: 0 16px 16px; }
+        #retry { justify-self: start; margin: 0 16px 16px; }
         [hidden] { display: none !important; }
         .focus-guard { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
       </style>
@@ -201,7 +201,7 @@ class FeatureFountain extends HTMLElement {
       <dialog aria-labelledby="heading">
         <div class="contents">
           <header><h2 id="heading">Request a feature</h2><button id="close" type="button">Close</button></header>
-          <p role="status" class="loading" hidden></p>
+          <p role="status" hidden></p>
           <p id="error" role="alert" hidden></p>
           <button id="retry" type="button" hidden>Try again</button>
         </div>
@@ -383,9 +383,10 @@ class FeatureFountain extends HTMLElement {
   private reverseTab = (event: KeyboardEvent): void => {
     if (event.key === "Tab" && event.shiftKey && this.frame) {
       event.preventDefault();
+      if (!this.ready) return;
       const frame = this.frame;
       window.requestAnimationFrame(() => {
-        if (this.dialog.open && this.frame === frame)
+        if (this.dialog.open && this.ready && this.frame === frame)
           frame.contentWindow?.focus();
       });
     }
@@ -441,6 +442,7 @@ class FeatureFountain extends HTMLElement {
     if (!this.config || this.request) return;
     this.error.hidden = true;
     this.retry.hidden = true;
+    this.status.classList.add("loading");
     this.status.textContent = "Loading feature request form…";
     this.status.hidden = false;
     const controller = new AbortController();
