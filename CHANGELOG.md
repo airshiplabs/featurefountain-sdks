@@ -6,17 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Fixed
-
-- Keep `ready` at exactly three keys. After a `capabilities` message that includes `"focus"`, focus the iframe and send a `focus` message so keyboard users land on Title, including cross-site embeds and dialog reopen. Forms that never send that capability keep the previous focus order.
-
-## [0.2.1] - 2026-10-27
+## [0.2.1] - 2026-12-26
 
 ### Changed
 
 - npm description, keywords, homepage, repository, and bugs for `@featurefountain/browser`.
 - README introduction for the browser SDK.
 - Documentation and browser console messages use the two-word name Feature Fountain.
+
+### Fixed
+
+- Keyboard focus moves to Title when the form advertises `"focus"` in `capabilities`, including in cross-site embeds and when the dialog reopens. The `ready` message keeps its three keys. Older forms keep their previous focus order.
+- The Close button stays in place while the form loads, including after a retry. Tab and Shift+Tab stay on Close until the form is ready.
+- Reconnecting the widget clears the old iframe so the dialog can load again. If a session arrives after the timeout, the dialog offers **Try again**.
 
 ## [0.2.0] - 2026-10-21
 
