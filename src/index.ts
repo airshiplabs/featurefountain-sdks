@@ -39,6 +39,7 @@ function configuration(element: HTMLElement): Configuration {
   const projectId = element.getAttribute("project-id") ?? "";
   const origin = parseServiceOrigin(
     element.getAttribute("api-base") ?? "https://featurefountain.ai",
+    window.origin,
   );
   if (!projectIdPattern.test(projectId) || origin === null)
     throw new Error("Check the project ID and API origin configuration.");
@@ -248,7 +249,7 @@ class FeatureFountain extends HTMLElement {
         "#configuration-error",
       )!;
       error.textContent =
-        "Check the project ID and API origin configuration. Use HTTPS, or HTTP on a loopback host.";
+        "Check the project ID and API origin configuration. Use HTTPS unless both the page and service are on loopback.";
       error.hidden = false;
     }
   }

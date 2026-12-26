@@ -27,6 +27,7 @@ jobs:
           cache: true
           require-lockfile: true
       - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm audit --prod
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm format:check

@@ -181,7 +181,7 @@ The element supports **only** these HTML attributes (see `src/index.ts` in this 
 
 - Must be a bare origin URL (`https://host` or `http://host`), with optional trailing slash only. No path, query, fragment, userinfo, or wildcards.
 - Production hosts must use **HTTPS**.
-- **HTTP** is allowed only on loopback: `localhost`, `127.x.x.x`, or `[::1]` (for local Feature Fountain dev).
+- **HTTP** requires a loopback page and service: `localhost`, `127.x.x.x`, or `[::1]` (for local Feature Fountain dev).
 - Invalid `project-id` or `api-base` disables the button and shows a configuration alert in the page.
 
 Never put GitHub tokens, private project identifiers, or service secrets in the host page. Session creation uses:
