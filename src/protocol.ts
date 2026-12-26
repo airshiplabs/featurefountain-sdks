@@ -123,28 +123,33 @@ export function withEmbedFlag(sessionHref: string, projectId: string): string {
   return flagged.href;
 }
 
-/**
- * HTTPS service origin. HTTP is allowed only for loopback
- * (`localhost`, `127.x.x.x`, or `[::1]`). Anything else returns null.
- */
-export function parseServiceOrigin(value: string): string | null {
+function isLoopback(hostname: string): boolean {
+  return (
+    hostname === "localhost" ||
+    hostname === "[::1]" ||
+    /^127\.\d+\.\d+\.\d+$/.test(hostname)
+  );
+}
+
+/** HTTP requires a loopback service and a loopback embedding page. */
+export function parseServiceOrigin(
+  value: string,
+  pageOrigin?: string,
+): string | null {
   if (!/^https?:\/\/[^/?#@\\\s]+\/?$/i.test(value)) return null;
-  let url: URL;
   try {
-    url = new URL(value);
+    const url = new URL(value);
+    if (/\*|%2a/i.test(url.hostname)) return null;
+    if (url.protocol === "https:") return url.origin;
+    if (!pageOrigin || !isLoopback(url.hostname)) return null;
+    const page = new URL(pageOrigin);
+    return (page.protocol === "http:" || page.protocol === "https:") &&
+      isLoopback(page.hostname)
+      ? url.origin
+      : null;
   } catch {
     return null;
   }
-  const loopback =
-    url.hostname === "localhost" ||
-    url.hostname === "[::1]" ||
-    /^127\.\d+\.\d+\.\d+$/.test(url.hostname);
-  if (
-    /\*|%2a/i.test(url.hostname) ||
-    (url.protocol !== "https:" && !(url.protocol === "http:" && loopback))
-  )
-    return null;
-  return url.origin;
 }
 
 export function handshakeMessage(): {

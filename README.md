@@ -45,7 +45,7 @@ Theme values are not put in the embed URL.
 
 The dialog shell (overlay, the only Close button, Escape, focus trap, and backdrop click) lives in this SDK. Close works even when the iframe never loads. After `ready`, a form may send `capabilities`. When that message includes `"focus"`, the shell focuses the iframe and asks the form to focus its first field, including on reopen. Until that message arrives, the shell leaves focus where the dialog placed it. The iframe URL is the session URL plus `embed=1`. The project id in that path is encoded with `encodeURIComponent`.
 
-`api-base` must be HTTPS. HTTP is allowed only on loopback (`localhost`, `127.0.0.1`, or `[::1]`).
+`api-base` must be HTTPS. HTTP is allowed only when both the page and service use loopback hosts (`localhost`, `127.x.x.x`, or `[::1]`).
 
 Messages use `postMessage` and are accepted only from the iframe window on the `api-base` origin. A sibling frame on that same origin is ignored. Each message is a plain object. Messages with extra keys are rejected. Unknown protocol numbers are ignored. The SDK writes one `console.debug` line the first time it sees a higher version.
 

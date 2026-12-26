@@ -342,20 +342,40 @@ test("invalid theme attributes fall back to defaults", () => {
   ).toEqual(defaultTheme);
 });
 
-test("service origin is https except loopback http", () => {
-  expect(parseServiceOrigin("https://featurefountain.ai")).toBe(
-    "https://featurefountain.ai",
-  );
-  expect(parseServiceOrigin("https://featurefountain.ai/")).toBe(
-    "https://featurefountain.ai",
-  );
-  expect(parseServiceOrigin("http://localhost:3000")).toBe(
+test("HTTP requires both the service and the page to be loopback", () => {
+  for (const service of [
     "http://localhost:3000",
-  );
-  expect(parseServiceOrigin("http://127.0.0.1:3000")).toBe(
     "http://127.0.0.1:3000",
-  );
-  expect(parseServiceOrigin("http://[::1]:3000")).toBe("http://[::1]:3000");
+    "http://[::1]:3000",
+  ]) {
+    for (const page of [
+      "http://localhost:4000",
+      "https://127.0.0.1",
+      "http://[::1]",
+    ]) {
+      expect(parseServiceOrigin(service, page)).toBe(service);
+    }
+    expect(parseServiceOrigin(service, "https://example.org")).toBeNull();
+    expect(parseServiceOrigin(service, "null")).toBeNull();
+    expect(parseServiceOrigin(service)).toBeNull();
+  }
+  expect(
+    parseServiceOrigin("http://service.example", "http://localhost"),
+  ).toBeNull();
+});
+
+test("HTTPS service origins work on local and hosted pages", () => {
+  for (const page of ["http://localhost", "https://example.org", undefined]) {
+    expect(parseServiceOrigin("https://featurefountain.ai", page)).toBe(
+      "https://featurefountain.ai",
+    );
+    expect(parseServiceOrigin("https://featurefountain.ai/", page)).toBe(
+      "https://featurefountain.ai",
+    );
+  }
+});
+
+test("rejects invalid service origins", () => {
   for (const rejected of [
     "http://service.example",
     "https://user:secret@service.example",
@@ -367,6 +387,9 @@ test("service origin is https except loopback http", () => {
     "https://%2A.example",
     "http://localhost.attacker.example",
   ]) {
-    expect(parseServiceOrigin(rejected), rejected).toBeNull();
+    expect(
+      parseServiceOrigin(rejected, "http://localhost"),
+      rejected,
+    ).toBeNull();
   }
 });
