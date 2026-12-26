@@ -18,6 +18,7 @@ import {
 } from "./protocol.js";
 
 const tagName = "feature-fountain";
+const initialFrameHeight = 320;
 const timeoutMs = 10_000;
 const submittedStatus = "Request submitted.";
 const projectIdPattern =
@@ -155,7 +156,7 @@ class FeatureFountain extends HTMLElement {
           overflow: auto;
         }
         dialog::backdrop { background: var(--ff-backdrop); }
-        .contents { display: flex; flex-direction: column; min-height: 0; }
+        .contents { display: grid; grid-template-columns: minmax(0, 1fr); }
         header {
           display: flex;
           align-items: center;
@@ -175,7 +176,7 @@ class FeatureFountain extends HTMLElement {
         iframe {
           display: block;
           width: 100%;
-          height: 320px;
+          height: ${initialFrameHeight}px;
           min-height: ${minFrameHeight}px;
           border: 0;
           background: var(--ff-surface);
@@ -183,7 +184,15 @@ class FeatureFountain extends HTMLElement {
         }
         [role=status], [role=alert] { margin: 16px; line-height: 1.5; }
         [role=status] { color: var(--ff-muted); }
-        #retry { align-self: flex-start; margin: 0 16px 16px; }
+        .loading, .loading ~ iframe { grid-area: 2 / 1; }
+        .loading {
+          z-index: 1;
+          min-height: ${initialFrameHeight}px;
+          margin: 0;
+          padding: 16px;
+          background: var(--ff-surface);
+        }
+        #retry { justify-self: start; margin: 0 16px 16px; }
         [hidden] { display: none !important; }
         .focus-guard { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
       </style>
@@ -332,6 +341,8 @@ class FeatureFountain extends HTMLElement {
 
   private markReady(): void {
     this.ready = true;
+    this.status.classList.remove("loading");
+    if (this.frame) this.frame.inert = false;
     clearTimeout(this.frameTimeout);
     this.status.hidden = true;
   }
@@ -372,9 +383,10 @@ class FeatureFountain extends HTMLElement {
   private reverseTab = (event: KeyboardEvent): void => {
     if (event.key === "Tab" && event.shiftKey && this.frame) {
       event.preventDefault();
+      if (!this.ready) return;
       const frame = this.frame;
       window.requestAnimationFrame(() => {
-        if (this.dialog.open && this.frame === frame)
+        if (this.dialog.open && this.ready && this.frame === frame)
           frame.contentWindow?.focus();
       });
     }
@@ -430,6 +442,7 @@ class FeatureFountain extends HTMLElement {
     if (!this.config || this.request) return;
     this.error.hidden = true;
     this.retry.hidden = true;
+    this.status.classList.add("loading");
     this.status.textContent = "Loading feature request form…";
     this.status.hidden = false;
     const controller = new AbortController();
@@ -439,6 +452,7 @@ class FeatureFountain extends HTMLElement {
       const session = await this.fetchEmbedSession(controller.signal);
       if (!this.isConnected || controller.signal.aborted || this.frame) return;
       this.frame = document.createElement("iframe");
+      this.frame.inert = true;
       this.ready = false;
       this.protocolReady = false;
       this.focusCapable = false;
