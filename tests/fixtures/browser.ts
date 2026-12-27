@@ -93,27 +93,26 @@ async function openSite(
       `<!doctype html><html lang="en"><head><title>Feature request form</title></head><body><form><label for="title">Title</label><input id="title" autofocus><label for="description">Description</label><textarea id="description"></textarea><button>Submit request</button></form><output id="session"></output><script>${focus}addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();parent.postMessage({source:'featurefountain',protocol:1,type:'close-request'},${JSON.stringify(hostOrigin)});}});const seen=[];addEventListener('message',event=>{if(event.origin===${JSON.stringify(hostOrigin)}&&event.source===parent){seen.push(event.data);document.querySelector('#session').textContent=JSON.stringify(seen);${capable ? onFocus : ""}}});document.querySelector('#title').focus();parent.postMessage({source:'featurefountain',protocol:1,type:'ready'},${JSON.stringify(hostOrigin)});${announce}</script></body></html>`,
     );
   });
-  const hostServer = createServer(async (request, response) => {
+  const [widget, protocol, bundle] = await Promise.all([
+    readFile(new URL("../../dist/index.js", import.meta.url)),
+    readFile(new URL("../../dist/protocol.js", import.meta.url)),
+    readFile(new URL("../../dist/widget.js", import.meta.url)),
+  ]);
+  const hostServer = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://localhost");
     if (url.pathname === "/widget.js" || url.pathname === "/widget-copy.js") {
       response.setHeader("Content-Type", "application/javascript");
-      response.end(
-        await readFile(new URL("../../dist/index.js", import.meta.url)),
-      );
+      response.end(widget);
       return;
     }
     if (url.pathname === "/protocol.js") {
       response.setHeader("Content-Type", "application/javascript");
-      response.end(
-        await readFile(new URL("../../dist/protocol.js", import.meta.url)),
-      );
+      response.end(protocol);
       return;
     }
     if (url.pathname === "/browser.js") {
       response.setHeader("Content-Type", "application/javascript");
-      response.end(
-        await readFile(new URL("../../dist/widget.js", import.meta.url)),
-      );
+      response.end(bundle);
       return;
     }
     response.setHeader("Content-Type", "text/html; charset=utf-8");
