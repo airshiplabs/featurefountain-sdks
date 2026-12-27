@@ -29,10 +29,13 @@ updates:
           - "oxlint-tsgolint"
           - "oxfmt"
           - "typescript"
+          - "@typescript/native"
+          - "vite"
           - "vitest"
           - "@vitest/*"
           - "@playwright/test"
       minor-patch:
+        patterns: ["*"]
         update-types:
           - "minor"
           - "patch"
