@@ -16,99 +16,10 @@ concurrency:
 
 jobs:
   semgrep:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    uses: airshiplabs/.github/.github/workflows/reusable-semgrep.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
     permissions:
       contents: read
+      actions: read
       security-events: write
-    container:
-      image: semgrep/semgrep:1.186.0@sha256:6e1b04340e60e910fbb4ddbf3c857ab0918f064417ad5ac530014ccb3cf8c8f1
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Trust workspace for git (container user differs)
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-
-      - name: Semgrep CE scan
-        id: semgrep
-        env:
-          EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-        # This image runs steps with sh, which has no arrays.
-        run: |
-          set -eu
-          set -- scan --metrics=off --disable-version-check \
-            --config p/default \
-            --config p/typescript \
-            --config p/javascript \
-            --config p/secrets \
-            --config p/github-actions \
-            --sarif --output semgrep.sarif
-          if [ "$EVENT" = "pull_request" ]; then
-            set -- "$@" --baseline-commit "$PR_BASE"
-          fi
-          semgrep "$@"
-
-      # A missing or empty report fails the job even when the scan step fails.
-      - name: Require a non-empty Semgrep SARIF report
-        if: always() && (steps.semgrep.outcome == 'success' || steps.semgrep.outcome == 'failure')
-        run: test -s semgrep.sarif
-
-      - name: Upload SARIF to code scanning
-        if: >-
-          always() && hashFiles('semgrep.sarif') != '' &&
-          github.actor != 'dependabot[bot]' &&
-          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          sarif_file: semgrep.sarif
-          category: semgrep
-
-      # Baseline scan on pull_request keeps SARIF new-only. Push/schedule/dispatch
-      # skip this gate so pre-existing findings never fail main.
-      - name: Fail on new Semgrep ERROR findings
-        if: github.event_name == 'pull_request'
-        run: |
-          python3 - <<'PY'
-          import json
-          import sys
-
-          with open("semgrep.sarif", encoding="utf-8") as handle:
-              sarif = json.load(handle)
-
-
-          def resolved_level(result, rules):
-              level = result.get("level")
-              if level:
-                  return level
-              rule = None
-              rule_index = result.get("ruleIndex")
-              if rule_index is not None:
-                  rule = rules[rule_index]
-              else:
-                  rule_id = result.get("ruleId")
-                  rule = next((item for item in rules if item.get("id") == rule_id), None)
-              if rule is None:
-                  raise SystemExit(
-                      f"Could not resolve Semgrep rule for result {result.get('ruleId')!r}."
-                  )
-              return (rule.get("defaultConfiguration") or {}).get("level")
-
-
-          errors = []
-          for run in sarif.get("runs", []):
-              rules = ((run.get("tool") or {}).get("driver") or {}).get("rules") or []
-              for result in run.get("results", []):
-                  if resolved_level(result, rules) == "error":
-                      errors.append(result)
-
-          if errors:
-              print(
-                  f"Semgrep found {len(errors)} new ERROR finding(s) in this pull request.",
-                  file=sys.stderr,
-              )
-              sys.exit(1)
-          PY
+    with:
+      configs: p/default p/typescript p/javascript p/secrets p/github-actions

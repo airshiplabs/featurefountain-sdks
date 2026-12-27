@@ -49,6 +49,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm check:vectors && pnpm build && pnpm test && pnpm test:e2e",
     "build": "node scripts/build.mjs",
     "prepack": "npm run build",
     "prepare": "node scripts/install-git-hooks.mjs",
@@ -56,8 +57,8 @@
     "test:e2e": "playwright test",
     "check:vectors": "node scripts/check-embed-vectors.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint .",
-    "lint:fix": "oxlint --fix .",
+    "lint": "oxlint --deny-warnings --type-aware .",
+    "lint:fix": "oxlint --deny-warnings --type-aware --fix .",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
   },
@@ -65,8 +66,10 @@
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "@typescript/native": "npm:typescript@7.0.2",
+    "fast-check": "5.0.1",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   },

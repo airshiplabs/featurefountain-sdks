@@ -64,9 +64,10 @@ export async function buildCleanCheckout(
     const archives = (await readdir(artifacts)).filter((name) =>
       name.endsWith(".tgz"),
     );
-    if (archives.length !== 1)
+    const [filename] = archives;
+    if (!filename || archives.length !== 1)
       throw new Error(`Expected one package archive, found ${archives.length}`);
-    const archive = join(artifacts, archives[0]);
+    const archive = join(artifacts, filename);
     const listing = await exec("tar", ["-tzf", archive]);
     const files = listing.stdout
       .trim()

@@ -156,12 +156,8 @@ This repository ships `@featurefountain/browser`. Use Node 24 and pnpm 11.24.0.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm build
-pnpm typecheck
-pnpm lint
-pnpm test
 pnpm exec playwright install chromium
-pnpm test:e2e
+pnpm check
 ```
 
 The build outputs `dist/index.js`, `dist/index.d.ts`, and `dist/widget.js`. For a local host page, see `examples/index.html`.
