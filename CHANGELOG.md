@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-27
+
+### Security
+
+- HTTP embeds now require both the host page and the service to use loopback addresses. If you call `parseServiceOrigin` directly with an HTTP service URL, pass the host page’s origin as the second argument (`pageOrigin`). Without it, the function returns `null`. [#70](https://github.com/airshiplabs/featurefountain-sdks/pull/70)
+
 ## [0.2.1] - 2026-12-26
 
 ### Changed
