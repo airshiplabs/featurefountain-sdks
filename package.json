@@ -1,6 +1,6 @@
 {
   "name": "@featurefountain/browser",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Browser SDK for Feature Fountain: add an accessible feature request button to any web app so users can share ideas and feedback.",
   "keywords": [
     "feature-request",
