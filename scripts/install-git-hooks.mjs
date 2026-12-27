@@ -37,7 +37,7 @@ function readHook(target) {
 }
 
 function ownsHook(contents) {
-  return contents.includes("exec node scripts/check-file-token-limit.mjs");
+  return contents.startsWith(`#!/bin/sh\n# ${MARKER}\n# Blocks staged files`);
 }
 
 let topLevel;
@@ -51,26 +51,47 @@ if (path.resolve(topLevel) !== path.resolve(root)) process.exit(0);
 
 // Install into this checkout's .git/hooks. Ignore core.hooksPath so a shared
 // hook directory outside the repo is left alone.
-const gitDir = git(["rev-parse", "--git-dir"]);
+const [gitDir, common] = git([
+  "rev-parse",
+  "--git-dir",
+  "--git-common-dir",
+]).split("\n");
+if (path.resolve(root, gitDir) !== path.resolve(root, common)) process.exit(0);
 const hooksDir = path.resolve(root, gitDir, "hooks");
 mkdirSync(hooksDir, { recursive: true });
 const target = path.join(hooksDir, "pre-commit");
 const existing = readHook(target);
+if (
+  existing.includes("\0") ||
+  (existing.startsWith("#!") &&
+    !/^#![ \t]*(?:\/[^\s]+\/)?(?:env[ \t]+)?(?:sh|bash|dash|zsh|ksh|ash)(?:\s|$)/.test(
+      existing,
+    ))
+) {
+  console.warn(
+    "Keeping non-shell pre-commit hook. Run sh scripts/git-hooks/pre-commit manually.",
+  );
+  process.exit(0);
+}
 
-if (existing.includes(MARKER) && !ownsHook(existing)) process.exit(0);
+const command = "sh scripts/git-hooks/pre-commit || exit $?";
+if (existing.includes(MARKER) && !ownsHook(existing)) {
+  const legacy =
+    '( cd "$repo" && node scripts/check-file-token-limit.mjs ) || exit 1';
+  if (existing.includes(legacy))
+    writeFileSync(
+      target,
+      existing.replace(legacy, () => command),
+    );
+  process.exit(0);
+}
 
 if (existing && !existing.includes(MARKER)) {
   const newline = existing.indexOf("\n");
   const hasShebang = existing.startsWith("#!") && newline !== -1;
   const shebang = hasShebang ? existing.slice(0, newline + 1) : "#!/bin/sh\n";
   const body = hasShebang ? existing.slice(newline + 1) : existing;
-  const chained = [
-    shebang.trimEnd(),
-    `# ${MARKER}`,
-    "repo=$(git rev-parse --show-toplevel) || exit 1",
-    '( cd "$repo" && node scripts/check-file-token-limit.mjs ) || exit 1',
-    body,
-  ].join("\n");
+  const chained = [shebang.trimEnd(), `# ${MARKER}`, command, body].join("\n");
   writeFileSync(target, chained.endsWith("\n") ? chained : `${chained}\n`);
   chmodSync(target, 0o755);
   process.exit(0);
