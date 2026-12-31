@@ -51,7 +51,7 @@
   "scripts": {
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm check:vectors && pnpm build && pnpm test && pnpm test:e2e",
     "build": "node scripts/build.mjs",
-    "prepack": "npm run build",
+    "prepack": "pnpm run build",
     "prepare": "node scripts/install-git-hooks.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
