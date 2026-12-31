@@ -14,6 +14,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   auto-merge:
     if: >-
@@ -22,8 +26,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      contents: write
-      pull-requests: write
+      contents: write # enable auto-merge on qualifying PRs
+      pull-requests: write # update PR auto-merge settings
     steps:
       - name: Dependabot metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0

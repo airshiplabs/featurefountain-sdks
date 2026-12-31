@@ -1,7 +1,6 @@
-minimumReleaseAgeExclude:
-  - "@playwright/test@1.63.0"
-  - playwright-core@1.63.0
-  - playwright@1.63.0
+minimumReleaseAge: 10080
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
 
 overrides:
   source-map-js: 1.2.2
